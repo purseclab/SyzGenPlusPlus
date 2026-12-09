@@ -294,7 +294,7 @@ def get_access_path(syscall: Syscall, state: SimState, expr):
         return get_access_path(syscall, state, expr.args[0])
     if expr.op == "Concat":
         new_args = list(reversed(expr.args))
-        new_expr = expr.make_like(expr.op, new_args, simplify=True)
+        new_expr = claripy.simplify(claripy.Concat(*new_args))
         if new_expr.op != "Concat":
             return get_access_path(syscall, state, new_expr)
 

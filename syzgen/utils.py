@@ -12,6 +12,7 @@ import tempfile
 import angr
 from typing import Dict, Iterable, List, Set, Tuple, Union
 
+from angr import claripy
 from angr.claripy import Extract, Reverse
 from angr.claripy.ast import Base
 from collections import defaultdict
@@ -107,7 +108,7 @@ def extractFields(expr: Base,
         # Reverse the list to simplify it. If it is only simpified, this
         # operation has no effect.
         new_args = list(reversed(expr.args))
-        new_expr = expr.make_like(expr.op, new_args, simplify=True)
+        new_expr = claripy.simplify(claripy.Concat(*new_args))
         extractFields(new_expr, data, depth+1, keep_sym=keep_sym,
                       excludes=excludes, includes=includes, reverse=True)
         return

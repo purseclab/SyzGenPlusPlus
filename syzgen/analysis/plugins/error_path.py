@@ -191,7 +191,7 @@ class DetectErrorPathPlugin(
 
         res = True
         try:
-            for values in defs.register_definitions.load(source.reg_offset, source.size).values.values():
+            for values in defs.registers.load(source.reg_offset, source.size).values():
                 if not self._check_all_values(module, values, rd, source, defs, addr, target_func, visited, targets):
                     visited[(source.reg_offset, addr, t)] = False
                     res = False
@@ -234,7 +234,7 @@ class DetectErrorPathPlugin(
             # if addr == 0xffffffff8284002f:
             #     from IPython import embed; embed()
             try:
-                for values in defs.register_definitions.load(source.reg_offset, source.size).values.values():
+                for values in defs.registers.load(source.reg_offset, source.size).values():
                     for value in values:
                         has_def = False
                         for definition in defs.extract_defs(value):

@@ -8,6 +8,7 @@ from syzgen.analysis.command import LinuxCommandExtractor
 from syzgen.parser.models.ioctl import LinuxDriverModel
 from syzgen.parser.generate import TemplateGenerator
 from syzgen.target import Target
+from syzgen.analysis.ioctl import LinuxInterfaceRecovery
 
 logging.getLogger("syzgen").setLevel(logging.DEBUG)
 logging.getLogger("syzgen").addHandler(logging.FileHandler(Path(__file__).with_name("analysis.log"), mode="w"))
@@ -40,4 +41,14 @@ model.initialize({"unlocked_ioctl": entry}, dev_path="/sys/kernel/debug/hook")
 LinuxCommandExtractor(target, model, False, binary, libs=[module]).run()
 for _, interface in model._syscall_models():
  print("discovered", sorted(interface.dispatcher.methods), flush=True)
-TemplateGenerator(model.copy()).run("hook_gen.txt", True)
+recovery = LinuxInterfaceRecovery(
+    target,
+    binary,         # vmlinux
+    -1,             # ioctl numbers
+    model,          
+    False,          
+    libs=[module],  # hook.ko
+)
+recovery.run()
+TemplateGenerator(recovery.model.copy()).run("hook_gen.txt", True)
+#TemplateGenerator(model.copy()).run("hook_gen.txt", True)

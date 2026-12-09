@@ -408,10 +408,10 @@ class TemplateGenerator:
 
         f.close()
 
-        if build:
-            # Hack for macos where it requries kernel source code.
-            subprocess.run(["make", "SOURCEDIR=tmp"], check=True,
-                           cwd=options.getConfigKey("syzkaller"))
+        # if build:
+        #     # Hack for macos where it requries kernel source code.
+        #     subprocess.run(["make", "SOURCEDIR=tmp"], check=True,
+        #                    cwd=options.getConfigKey("syzkaller"))
 
         return outfile
 

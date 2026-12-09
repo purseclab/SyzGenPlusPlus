@@ -256,12 +256,11 @@ class Target:
             return
 
         self.get_template_generator(model.copy()).run(
-            os.path.join(options.getConfigKey("syzkaller"), "sys",
-                         self.get_os(), f"{model.name}_gen.txt"),
+            os.path.join(f"{model.name}_gen.txt"),
             finalize,
-            build=build,
+            build=False,
         )
-        self.genSyzConfigWithModel(model, enable_cov)
+        # self.genSyzConfigWithModel(model, enable_cov)
 
     def check_fd(self, prog_file: str):
         raise NotImplementedError()
