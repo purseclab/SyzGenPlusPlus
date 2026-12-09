@@ -2,6 +2,8 @@ import logging
 import os
 from pathlib import Path
 import sys
+from ko2syzlang import DeviceClose
+from syzgen.parser.syscalls.ioctl import IOCTLOpen
 import angr
 from syzgen.config import Options
 from syzgen.analysis.command import LinuxCommandExtractor
@@ -20,7 +22,7 @@ def record_stashes(self, simgr):
         print("errored", hex(err.state.addr), repr(err.error), flush=True)
     return original_post(self, simgr)
 BaseExecutor.post_execute = record_stashes
-root = Path(sys.argv[1])
+root = Path(sys.argv[1]).resolve()
 os.chdir(Path(__file__).parent)
 kernel = root / "linux"
 module = str(kernel / "drivers/syzgen_hook/hook.ko")
@@ -31,13 +33,18 @@ options.set_options(None)
 options.timeout = 120
 target = Target.Create()
 p = angr.Project(binary, force_load_libs=[module])
-s = p.loader.find_symbol("hook_ioctl")
-assert s and s.owner.binary == module
-entry = s.rebased_addr
-print("entry",hex(entry), flush=True)
-del p, s
+module_obj = next(obj for obj in p.loader.all_objects if obj.binary and Path(obj.binary).resolve() == Path(module))
+ops = {}
+for op, name in (("open", "hook_open"), ("release", "hook_release"),
+                 ("mmap", "hook_mmap"), ("unlocked_ioctl", "hook_ioctl")):
+    symbol = module_obj.get_symbol(name)
+    if symbol is None:
+        raise RuntimeError(f"{module}: missing callback {name}")
+    ops[op] = symbol.rebased_addr
+del p, module_obj, symbol
 model = LinuxDriverModel("hook")
-model.initialize({"unlocked_ioctl": entry}, dev_path="/sys/kernel/debug/hook")
+device_path = "/sys/kernel/debug/hook"
+model.initialize(ops, dev_path=device_path)
 LinuxCommandExtractor(target, model, False, binary, libs=[module]).run()
 for _, interface in model._syscall_models():
  print("discovered", sorted(interface.dispatcher.methods), flush=True)
@@ -50,5 +57,6 @@ recovery = LinuxInterfaceRecovery(
     libs=[module],  # hook.ko
 )
 recovery.run()
-TemplateGenerator(recovery.model.copy()).run("hook_gen.txt", True)
-#TemplateGenerator(model.copy()).run("hook_gen.txt", True)
+output_model = recovery.model.copy()
+output_model.add_syscall(DeviceClose("hook", IOCTLOpen("hook", device_path).ret.copy()))
+TemplateGenerator(output_model).run("hook_gen.txt", True)
