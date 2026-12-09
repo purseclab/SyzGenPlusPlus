@@ -69,7 +69,7 @@ python main.py --gen_template --client clientName --no_async (optional)
 ```
 
 e.g., `python main.py --gen_template --client IOBluetoothHCIUserClient --no_async`
-You can find the generated specification for IOBluetoothHCIUserClient at `${GOPATH}/src/github.com/google/syzkaller/sys/darwin/IOBluetoothHCIUserClient_gen.txt`. Now you can already start fuzzing despite the specification is too coarse-grained.
+You can find the generated specification for IOBluetoothHCIUserClient at `/path/to/syzkaller/sys/darwin/IOBluetoothHCIUserClient_gen.txt`. Now you can already start fuzzing despite the specification is too coarse-grained.
 
 Additionally, we can leverage traces collected from existing applications that invoke the target driver to refine the specification.
 

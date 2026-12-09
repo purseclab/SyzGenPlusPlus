@@ -39,7 +39,7 @@ qemu-system-x86_64 \
 
 ### Generate basic config
 ```
-python scripts/genConfig.py --name 5.15 -t linux --type qemu --image linux-distro/image --version 5.15
+python scripts/genConfig.py --syzkaller /path/to/syzkaller --name 5.15 -t linux --type qemu --image linux-distro/image --version 5.15
 ```
 
 You can find the config file at the current dir and its name by default is `config` (see [config](config.md) for more details).
@@ -76,4 +76,4 @@ Last, run the following command to generate the specifications:
 python main.py --target name-of-the-driver --infer_type --dynamic (optional)
 ```
 
-All specifications are put uder the folder `gopath/src/github.com/google/syzkaller/sys/linux (or darwin)/`.
+Generated specifications are written under `sys/linux/` or `sys/darwin/` in the configured Syzkaller checkout.

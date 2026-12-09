@@ -8,8 +8,6 @@ import time
 from typing import Any, Dict, List
 from syzgen.config import Options
 
-from syzgen.debugger import Debugger
-from syzgen.debugger.proxy import Proxy
 
 from syzgen.vm import VMInstance
 

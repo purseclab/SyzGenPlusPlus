@@ -1,12 +1,15 @@
 
+from __future__ import annotations
+
 import logging
 import subprocess
 from threading import Thread
 import time
-from typing import Any, Callable, Dict, List, Optional
+from typing import TYPE_CHECKING, Any, Callable, Dict, List, Optional
 
-from syzgen.debugger import Debugger
-from syzgen.debugger.proxy import Proxy
+if TYPE_CHECKING:
+    from syzgen.debugger import Debugger
+    from syzgen.debugger.proxy import Proxy
 
 logger = logging.getLogger(__name__)
 Instances: Dict[str, Callable[[], "VMInstance"]] = {}

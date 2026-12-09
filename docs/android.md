@@ -12,5 +12,5 @@ repo sync
 
 ## Generate basic config
 ```
-python scripts/genConfig.py -t android --type adb --name mate9 --adb /path/to/adb
+python scripts/genConfig.py --syzkaller /path/to/syzkaller -t android --type adb --name mate9 --adb /path/to/adb
 ```

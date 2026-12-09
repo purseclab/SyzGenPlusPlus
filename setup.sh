@@ -4,37 +4,27 @@ set -e
 source common.sh
 git submodule update --init --recursive
 
-# common libraries
-pip3 install virtualenv
-
-get_python_version() {
-    python_dir=$(dirname $(which python3))
-
-    version=$(python3 --version)
-    version=${version#Python *}
-    version=${version%.*}
-    if [ "$version" \> "3.7" ]; then
-        echo "python3"
-    else
-        versions="3.8 3.9"
-        for v in $versions; do
-            version="python$v"
-            ret=$(which $version)
-            if [ ! -z "$ret" ]; then
-                echo "$version"
-                break
-            fi
-        done
-    fi
-}
-
-version="$(get_python_version)"
-if [ -z "$version" ]; then
-    echo "error: did not found a python version >= 3.8" & exit 1
+if [[ $(uname -s) == Darwin ]]; then
+    minimum_minor=8
+    interpreters=(python3 python3.9 python3.8)
+else
+    minimum_minor=13
+    interpreters=(python3 python3.15 python3.14 python3.13)
 fi
-echo "got python version $version"
 
-virtualenv ${SYZGEN} --python=$(which $version)
+version=""
+for interpreter in "${interpreters[@]}"; do
+    if command -v "$interpreter" >/dev/null && "$interpreter" -c \
+        'import sys; sys.exit(sys.version_info < (3, int(sys.argv[1])))' "$minimum_minor"; then
+        version=$interpreter
+        break
+    fi
+done
+if [[ -z "$version" ]]; then
+    echo "Python 3.${minimum_minor} or newer is required" >&2
+    exit 1
+fi
+"$version" -m venv "${SYZGEN}"
 
 # OS specific
 install_darwin_dependency () {
@@ -69,13 +59,11 @@ case ${UNAME_S} in
     Linux)
         echo "Detect Linux OS"
         OS="linux"
-        syzkaller_branch="syzgen"
         install_linux_dependency
     ;;
     Darwin)
         echo "Detect Darwin OS"
         OS="darwin"
-        syzkaller_branch="iokit"
         install_darwin_dependency
     ;;
     *)
@@ -83,36 +71,18 @@ case ${UNAME_S} in
     ;;
 esac
 
-# install golang
-GO_VERSION="1.17.7"
-GO_URL="https://dl.google.com/go/go${GO_VERSION}.${OS}-amd64.tar.gz"
-# https://golang.org/doc/install
-if [[ ! -f "go${GO_VERSION}.${OS}-amd64.tar.gz" ]]; then
-    curl -o go${GO_VERSION}.${OS}-amd64.tar.gz ${GO_URL}
-    tar -xzf go${GO_VERSION}.${OS}-amd64.tar.gz
-fi
-
-echo "GOROOT=\"${GOROOT}\"" >> $VIRTUAL_ENV
-echo "export GOROOT" >> $VIRTUAL_ENV
-echo "GOPATH=\"${GOPATH}\"" >> $VIRTUAL_ENV
-echo "export GOPATH" >> $VIRTUAL_ENV
-echo "PATH=${GOROOT}/bin:\$PATH" >> $VIRTUAL_ENV
-echo "export PATH" >> $VIRTUAL_ENV
-
 # install python dependencies
 source ${VIRTUAL_ENV}
 pip install -r requirements.txt
 
-echo "installing custom cle..."
-# install custom cle to support macOS driver
-git clone git@github.com:angr/cle.git
-cp cle.patch cle/
-cd cle
-git checkout -b dev 0eba8ae29f5f2386234dc252581bfce1b4994fac
-git apply cle.patch
-rm cle.patch
-pip install .
-cd ..
+if [ "$OS" = "darwin" ]; then
+    echo "installing custom cle..."
+    # Install the patched build over the matching version from requirements.txt.
+    git clone git@github.com:angr/cle.git
+    git -C cle checkout -b dev 0eba8ae29f5f2386234dc252581bfce1b4994fac
+    git -C cle apply "$WORKDIR/cle.patch"
+    pip install --force-reinstall --no-deps ./cle
+fi
 
 # install angr-targets
 echo "installing custom angr-targets..."
@@ -124,14 +94,6 @@ cd ..
 cd libs
 make -f Makefile.${UNAME_S}
 cd ..
-
-mkdir -p gopath/src/github.com/google
-cd gopath/src/github.com/google
-git clone -b ${syzkaller_branch} git@github.com:CvvT/syzkaller.git
-cd syzkaller
-make generate
-make SOURCEDIR=tmp
-cd ../../../../../
 
 echo run "source ${SYZGEN}/bin/active" to set up the env
 if [ $OS = "darwin" ]; then

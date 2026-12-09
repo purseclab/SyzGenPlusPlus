@@ -2,7 +2,6 @@
 import logging
 
 import angr
-from angr.calling_conventions import DefaultCC
 from angr.sim_state import SimState
 from claripy.ast.bv import Extract
 from syzgen.analysis.plugins.record_alloc import RecordInputSymAllocation
@@ -11,6 +10,7 @@ from syzgen.models.utils import check_pointer, concretize_user_pointer, memcpy, 
 
 from syzgen.parser.types import PtrDir
 
+from syzgen.calling_convention import linux_default_cc
 from syzgen.config import Options
 
 from syzgen.models import (
@@ -345,7 +345,7 @@ class AllocFD(angr.SimProcedure):
 
 
 def fget(state: SimState):
-    cc = DefaultCC[state.arch.name](state.arch)
+    cc = linux_default_cc(state.arch)
     fd = state.registers.load(cc.ARG_REGS[0], 4)
     if not state.solver.unique(fd):
         state.solver.add(fd == 0)

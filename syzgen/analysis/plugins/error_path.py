@@ -4,7 +4,7 @@ import logging
 import typing
 import pyvex
 
-from typing import Dict, List, Optional, Set, Tuple, Union
+from typing import Dict, Optional, Set, Union
 from angr import Project
 from angr.codenode import BlockNode
 from angr.errors import SimMemoryMissingError, SimEngineError
@@ -17,7 +17,10 @@ from angr.knowledge_plugins.key_definitions.constants import OP_AFTER, OP_BEFORE
 from angr.knowledge_plugins.key_definitions.definition import Definition
 from angr.knowledge_plugins.key_definitions.live_definitions import LiveDefinitions
 from angr.knowledge_plugins.key_definitions.tag import ReturnValueTag
-from angr.analyses.reaching_definitions.external_codeloc import ExternalCodeLocation
+try:
+    from angr.code_location import ExternalCodeLocation
+except ImportError:  # angr 9.2.7 on macOS
+    from angr.analyses.reaching_definitions.external_codeloc import ExternalCodeLocation
 from angr.analyses.reaching_definitions.function_handler import FunctionHandler
 from angr.analyses.reaching_definitions.reaching_definitions import ReachingDefinitionsAnalysis
 from angr.knowledge_plugins.functions.function import Function
@@ -60,17 +63,6 @@ def get_source(definition: Definition, node: pyvex.block.IRSB, source: Atom) -> 
 
     return source
 
-
-class RDFunctionHandler(FunctionHandler):
-    def handle_local_function(
-        self,
-        state: "ReachingDefinitionsState",
-        function_address: int, call_stack: Optional[List], maximum_local_call_depth: int, visited_blocks: Set[int], dep_graph: "DepGraph", src_ins_addr: Optional[int] = None, codeloc: Optional['CodeLocation'] = None
-    ) -> Tuple[bool, "ReachingDefinitionsState", Set[int], "DepGraph"]:
-        return False, state, visited_blocks, dep_graph
-
-    def handle_indirect_call(self, state: 'ReachingDefinitionsState', src_codeloc: Optional['CodeLocation'] = None) -> Tuple[bool, 'ReachingDefinitionsState']:
-        return False, state
 
 class DetectErrorPathPlugin(
     CFGRecoveryPlugin,
@@ -370,7 +362,7 @@ class DetectErrorPathPlugin(
                 func_graph=target_func.graph,
                 cc=target_func.calling_convention,
                 observe_callback=nodeOnly,
-                function_handler=RDFunctionHandler(),
+                function_handler=FunctionHandler(),
             )
         except SimEngineError:
             logger.info("ReachingDefinitionsAnalysis failed")
@@ -408,7 +400,7 @@ class DetectErrorPathPlugin(
             func_graph=target_func.graph,
             cc=target_func.calling_convention,
             observe_callback=nodeOnly,
-            function_handler=RDFunctionHandler(),
+            function_handler=FunctionHandler(),
         )
 
         # 1. Find all exit nodes

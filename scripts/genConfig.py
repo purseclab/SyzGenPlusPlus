@@ -26,6 +26,7 @@ class GenConfig(Command):
             "--image", help="dir to the debian image for linux")
         parser.add_argument(
             "--version", help="version of the linux (assume the source code is at linux-distro/linux-version-")
+        parser.add_argument("--syzkaller", metavar="PATH", help="path to your Syzkaller checkout")
         parser.add_argument("--adb", help="path to adb")
         
         options.add_options(parser)
@@ -49,12 +50,16 @@ class GenConfig(Command):
         self.run(args, target)
 
     def run(self, args, target: Target):
-        config = target.genProjectConfig(
-            args.name, args.config,
-            image=args.image,
-            version=args.version,
-            adb=args.adb,
-        )
+        try:
+            config = target.genProjectConfig(
+                args.name, args.config,
+                image=args.image,
+                version=args.version,
+                adb=args.adb,
+                syzkaller=args.syzkaller,
+            )
+        except ValueError as exc:
+            self.parser.error(str(exc))
         with open(args.config, "w") as fp:
             json.dump(config, fp, indent=2)
             print(f"generate config file at: {args.config}")

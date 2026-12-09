@@ -12,6 +12,22 @@ CONFIG_PATH = "config"
 if not os.path.exists(WORKDIR):
     os.mkdir(WORKDIR)
 
+def load_project_config(path, syzkaller=None):
+    """Load config defaults and resolve the user-supplied Syzkaller checkout."""
+    try:
+        with open(path) as fp:
+            config = json.load(fp)
+    except FileNotFoundError:
+        config = {}
+    if not isinstance(config, dict):
+        raise ValueError(f"{path} must contain a JSON object")
+    checkout = config.get("syzkaller") if syzkaller is None else syzkaller
+    if not isinstance(checkout, str) or not checkout.strip():
+        raise ValueError("provide --syzkaller PATH to the Syzkaller checkout")
+    config["syzkaller"] = os.path.abspath(os.path.expanduser(checkout))
+    return config
+
+
 DEBUG = False
 def str2bool(x): return x not in {"False", "false"}
 

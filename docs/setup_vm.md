@@ -46,7 +46,7 @@ And then edit the line `%admin ALL=(ALL) ALL` to `%admin ALL=(ALL) NOPASSWD: ALL
 
 ### Config
 Make sure your VM is running and run the following command to generate a config file:
-`./scripts/genConfig.sh`
+`./scripts/genConfig.sh --syzkaller /path/to/syzkaller`
 
 To model some trivial functions without coding, we can simply add them to the config. For now, we only support substitute a function with dummy model returning zero or one (True/False).
 

@@ -8,7 +8,7 @@ This file documents all the valid fields in a config file.
 4. user: user name to login the virtual machine.
 5. kernel: the directory to the kernel code
 6. binary: the directory to the kernel we attempt to analyze. Sometimes the kernel we analyze is different the kernel we load into the virtual machine, e.g., one with kcov and kasan, and the other one without those features.
-7. syzkaller: path to the syzkaller's folder.
+7. `syzkaller` is the absolute path to your own Syzkaller checkout. Pass `--syzkaller PATH` when creating a config. Regenerating it reuses the saved path unless you supply a new one. Test-case generation and dependency analysis use `bin/syz-syzgen` from this checkout.
 8. vmpath: for vmware, it requires the path to the vm we want to boot.
 9. ip: the ip address of the vm. By default, it is localhost. For vmware, we can automatically detect the ip given vmpath.
 10. driver_dir: for macos, we can provide the folder where we store all the driver bundles and syzgen would scan each file to find services.

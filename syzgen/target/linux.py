@@ -1,4 +1,6 @@
 
+from __future__ import annotations
+
 import json
 from json.decoder import JSONDecodeError
 import logging
@@ -7,19 +9,14 @@ import re
 import subprocess
 import angr
 
-from typing import Any, Dict, Generator, List, Optional, Set, Tuple
-from syzgen.analysis.command import LinuxCommandExtractor
-from syzgen.analysis.ioctl import LinuxInterfaceDiscovery, LinuxInterfaceRecovery
+from typing import TYPE_CHECKING, Any, Dict, Generator, List, Optional, Set, Tuple
 from syzgen.config import Options
-from syzgen.debugger import DummyDebugger
-from syzgen.debugger.gdbproxy import GDBDebugger, GDBProxy
-from syzgen.debugger.proxy import Proxy
-from syzgen.parser.models import Address
-from syzgen.parser.models.ioctl import LinuxDriverModel
-from syzgen.parser.syscalls.ioctl import IOCTLMethod
-from syzgen.parser.syscalls.write import SysWrite
 
-from syzgen.parser.types import Type
+if TYPE_CHECKING:
+    from syzgen.debugger.proxy import Proxy
+    from syzgen.parser.models import Address
+    from syzgen.parser.models.ioctl import LinuxDriverModel
+
 from syzgen.target import NoDriverException, Target
 from syzgen.utils import UnusedTempFileName
 
@@ -83,6 +80,8 @@ class LinuxTarget(Target):
         return config
 
     def init_model(self, module_name: str, path: str, ops: Dict[str, int]) -> LinuxDriverModel:
+        from syzgen.parser.models.ioctl import LinuxDriverModel
+
         model: Optional[LinuxDriverModel] = self.load_model(module_name)
         if model is None:
             model = LinuxDriverModel(module_name)
@@ -221,6 +220,9 @@ class LinuxTarget(Target):
         debug: bool = False,
     ) -> Proxy:
         name = os.path.basename(executable)
+        from syzgen.debugger import DummyDebugger
+        from syzgen.debugger.gdbproxy import GDBDebugger, GDBProxy
+
         proxy = self.inst.attach_debugger(
             DummyDebugger(self.inst.get_kernel(), GDBProxy(), self.inst.get_ip())
             if debug else
@@ -261,6 +263,8 @@ class LinuxTarget(Target):
             self.generate_model(target)
             model = self.load_model(target)
             assert model
+        from syzgen.analysis.ioctl import LinuxInterfaceDiscovery
+
         LinuxInterfaceDiscovery(self, model).run()
 
     def _fix_ops(self, ops, libs, binary) -> Dict[str, int]:
@@ -288,6 +292,8 @@ class LinuxTarget(Target):
             model = self.init_model(target, items["path"], ops)
 
             t = self.get_target_for_analysis()
+            from syzgen.analysis.command import LinuxCommandExtractor
+
             LinuxCommandExtractor(
                 # use the minimum kernel for analysis
                 t,
@@ -314,6 +320,8 @@ class LinuxTarget(Target):
             binary = items["binary"] if "binary" in items else None
             model = self.load_model(target)
             t = self.get_target_for_analysis()
+            from syzgen.analysis.ioctl import LinuxInterfaceRecovery
+
             LinuxInterfaceRecovery(
                 self,
                 t.get_main_object(binary=binary),
@@ -342,6 +350,10 @@ class LinuxTarget(Target):
             logger.error("failed to find the target %s", target)
 
     def infer_output(self, prog_file: str, cmd: int, syscall: str, model: LinuxDriverModel) -> None:
+        from syzgen.parser.syscalls.ioctl import IOCTLMethod
+        from syzgen.parser.syscalls.write import SysWrite
+        from syzgen.parser.types import Type
+
         # 2. Add instrumentaion
         instrumented = UnusedTempFileName(".syz")
         syzkaller = options.getConfigKey("syzkaller")

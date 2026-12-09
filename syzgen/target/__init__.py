@@ -1,4 +1,6 @@
 
+from __future__ import annotations
+
 import enum
 import importlib
 import logging
@@ -11,10 +13,12 @@ import time
 from typing import Any, Callable, Dict, List, Optional, Union
 import typing
 
-from syzgen.config import WORKDIR, Options
-from syzgen.debugger.proxy import Proxy
-from syzgen.parser.generate import BaseModel, TemplateGenerator
-from syzgen.parser.models import Address
+from syzgen.config import WORKDIR, Options, load_project_config
+if typing.TYPE_CHECKING:
+    from syzgen.debugger.proxy import Proxy
+    from syzgen.parser.generate import BaseModel, TemplateGenerator
+    from syzgen.parser.models import Address
+
 from syzgen.utils import UnusedTcpPort, UnusedTempFileName
 
 from syzgen.vm import VMInstance
@@ -48,6 +52,14 @@ class TargetOS(enum.Enum):
         TARGETS[typ] = clazz
 
     def Create(self, typ: str, name: str, **kwargs):
+        if self.name.lower() not in TARGETS:
+            module, class_name = {
+                TargetOS.LINUX: ("linux", "LinuxTarget"),
+                TargetOS.ANDROID: ("android", "AndroidTarget"),
+                TargetOS.DARWIN: ("macos", "MacOSTarget"),
+            }[self]
+            target_module = importlib.import_module(f"syzgen.target.{module}")
+            self.Register(self.name.lower(), getattr(target_module, class_name))
         return TARGETS[self.name.lower()](
             self,
             typ,
@@ -58,7 +70,6 @@ class TargetOS(enum.Enum):
 
 class Target:
     """Class to abstract the environment for one specific target"""
-    initialized = False
     NAME = ""
 
     def __init__(
@@ -109,11 +120,6 @@ class Target:
 
     @staticmethod
     def Create(target: Optional[str] = None, typ: Optional[str] = None, **kwargs) -> "Target":
-        if not Target.initialized:
-            # Avoid circular dependency
-            Target._load_all_targets()
-            Target.initialized = True
-
         target = target or options.getConfigKey("target")
         vm = typ or options.getConfigKey("type")
         project_name = kwargs.pop(
@@ -160,21 +166,17 @@ class Target:
             json.dump(services, fp, indent=2)
 
     def load_model(self, module_name: str) -> Optional[BaseModel]:
+        from syzgen.parser.models import BaseModel
+
         return BaseModel.load(self.model_path, module_name)
 
     def genProjectConfig(self, project_name: str, config: str = "config", **kwargs) -> Dict[str, Any]:
         """Generate basic config for SyzGen to run. This is called in the script
         scripts/genConfig.py"""
-        items: Dict[str, Any] = {}
-        if os.path.exists(config):
-            with open(config, "r") as fp:
-                items = json.load(fp)
-
-        syzkaller = os.path.join("src", "github.com", "google", "syzkaller")
+        items = load_project_config(config, kwargs.get("syzkaller"))
         items.update({
             "target": self.get_os(),
             "type": self.inst.get_type(),
-            "syzkaller": os.path.join(os.getenv("GOPATH"), syzkaller),
             "project_name": project_name,
             "cover": True,
             "dead": {},
@@ -230,6 +232,8 @@ class Target:
         )
 
     def get_template_generator(self, model: BaseModel) -> TemplateGenerator:
+        from syzgen.parser.generate import TemplateGenerator
+
         return TemplateGenerator(model)
 
     def generate_template(
@@ -241,6 +245,8 @@ class Target:
         **kwargs,
     ):
         """Generate syzlang templates based on the given model."""
+        from syzgen.parser.models import BaseModel
+
         if isinstance(nameOrModel, BaseModel):
             model = nameOrModel
         else:
@@ -445,32 +451,6 @@ class Target:
     def enable_kcov(self) -> None:
         """For some kernel, we may need to manually enable kcov"""
         return
-
-    @staticmethod
-    def _load_all_targets():
-        assert Target.initialized is False
-        path = os.path.dirname(os.path.abspath(__file__))
-        for file_name in os.listdir(path):
-            if not file_name.endswith(".py"):
-                continue
-            module_name = file_name[:-3]
-            # try:
-            m = importlib.import_module(
-                f".{module_name}",
-                "syzgen.target",
-            )
-            # except ImportError:
-            #     logger.warning("Unable to import procedure %s", module_name)
-            #     continue
-
-            for attr_name in dir(m):
-                attr = getattr(m, attr_name)
-                if (
-                    isinstance(attr, type) and
-                    issubclass(attr, Target) and
-                    attr_name != "Target"
-                ):
-                    TargetOS.Register(attr.NAME, attr)
 
     # We maintain two kernels, one for fuzzing with kcov enabled and the other one
     # with minimum config for analysis. To make it explicit, call the following API
