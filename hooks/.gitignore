@@ -13,8 +13,6 @@ hook.ko
 hook.mod*
 Module.symvers
 modules.order
-linux/client/client
-linux/client/getfd
 
 # Precompiled Headers
 *.gch

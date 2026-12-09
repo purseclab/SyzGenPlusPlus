@@ -1,0 +1,8 @@
+# SPDX-License-Identifier: GPL-2.0
+config SYZGEN_HOOK
+	tristate "SyzGen user access tracing"
+	depends on X86_64 && DEBUG_FS && KPROBES && m
+	help
+	  Record user access events for a selected thread through debugfs.
+	  The SyzGen userspace client uses these events to infer argument
+	  layouts. The module is called hook.
