@@ -5,8 +5,8 @@ from typing import Optional
 
 from angr import SimProcedure
 from angr.sim_state import SimState
-from claripy.ast.base import Base
-from claripy.ast.bv import Extract
+from angr.claripy.ast import Base
+from angr.claripy import Extract
 from syzgen.parser.models import CommandExtractInterface, MethodTable
 from syzgen.analysis.interface import BaseModelAnalysis, InvalidTestcaseError
 

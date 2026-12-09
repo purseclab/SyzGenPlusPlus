@@ -5,9 +5,10 @@ import typing
 
 from typing import Dict, Optional, Tuple
 from angr import Project
-from angr.calling_conventions import DefaultCC, SimRegArg
+from angr.calling_conventions import SimRegArg
+from syzgen.calling_convention import linux_default_cc
 from angr.sim_state import SimState
-from claripy.ast.base import Base
+from angr.claripy.ast import Base
 from syzgen.analysis.plugins.call import CallManagementPlugin
 from syzgen.analysis.plugins.returns import ReturnManagementPlugin
 from syzgen.config import Options
@@ -17,7 +18,7 @@ logger = logging.getLogger(__name__)
 options = Options()
 
 def get_return_register(proj: Project) -> Tuple[str, int, int]:
-    cc = DefaultCC[proj.arch.name](proj.arch)
+    cc = linux_default_cc(proj.arch)
     if cc.RETURN_VAL is not None and isinstance(cc.RETURN_VAL, SimRegArg):
         reg_name = cc.RETURN_VAL.reg_name
         reg_offset, reg_size = proj.arch.registers.get(reg_name)

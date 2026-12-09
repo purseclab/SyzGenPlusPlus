@@ -6,7 +6,12 @@ import pickle
 import re
 import subprocess
 from angr.sim_manager import SimulationManager
-from angr.sim_type import *
+from typing import Dict, Optional
+from angr.sim_state import SimState
+from angr.sim_type import (
+    ALL_TYPES, SimStruct, SimTypeArray, SimTypeFunction, SimTypeNum,
+    SimTypePointer, SimTypeTop, SimUnion, register_types,
+)
 
 from syzgen.executor import PluginMixin
 from syzgen.parser.models import TargetAddress
@@ -58,7 +63,7 @@ def parse_type(typ: str):
         assert m is not None
         t, stars, size = m.group("type"), m.group("stars"), m.group("size")
         if size:
-            f = SimTypeFixedSizeArray(parse_type(t.strip()), int(size, 10))
+            f = SimTypeArray(parse_type(t.strip()), int(size, 10))
         else:
             f = SimTypeArray(parse_type(t.strip()))
         if stars:

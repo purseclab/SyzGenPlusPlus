@@ -1,4 +1,5 @@
 
+from angr import claripy
 import logging
 from angr.sim_state import SimState
 from syzgen.analysis.plugins.constraints import ConstraintReason, add_one_constraint
@@ -72,13 +73,13 @@ class PointerConcretizationPlugin(PluginMixin):
         else:
             concrete_addr = state.solver.eval(addr)
 
-        if state.project and state.project.concrete_target:
+        if self.concrete_target is not None:
             # It might directly read memory from backers which are unintialized data
             pageno, _ = state.memory._divide_addr(concrete_addr)
             if pageno not in state.memory._pages:
                 start_addr = pageno * state.memory.page_size
-                mem = state.project.concrete_target.read_memory(start_addr, state.memory.page_size)
-                bvv = state.solver.BVV(mem)
+                mem = self.concrete_target.read_memory(start_addr, state.memory.page_size)
+                bvv = claripy.BVV(mem)
                 state.memory.store(start_addr, bvv, inspect=False)
 
     def concretize_pointer_on_read(self, state: SimState, addr, size):

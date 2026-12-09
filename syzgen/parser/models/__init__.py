@@ -6,7 +6,7 @@ import logging
 import os
 from typing import Callable, Dict, Generator, Generic, List, NewType, Optional, Set, Tuple, TypeVar, Union
 
-from claripy.ast.base import Base
+from angr.claripy.ast import Base
 from syzgen.analysis.access_path import AccessNode
 from syzgen.parser.optimize import reduce_syscalls
 from syzgen.parser.syscalls import Syscall, SyscallStatus, SyscallType

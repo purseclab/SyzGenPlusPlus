@@ -1,9 +1,10 @@
 
+from angr import claripy
 import logging
 
 import angr
 from angr.sim_state import SimState
-from claripy.ast.bv import Extract
+from angr.claripy import Extract
 from syzgen.analysis.plugins.record_alloc import RecordInputSymAllocation
 from syzgen.analysis.plugins.recovery import reserve_type_from_input
 from syzgen.models.utils import check_pointer, concretize_user_pointer, memcpy, track_length
@@ -131,9 +132,12 @@ class CopyFromUser(angr.SimProcedure):
                 size = MAX_MEMORY_SIZE
                 # self.state.solver.add(length <= MAX_MEMORY_SIZE)
 
+        source = addr
         addr, size = concretize_user_pointer(self.state, addr, size)
         cont = self.state.memory.load(addr, size, inspect=False)
         self.state.memory.store(to, cont, inspect=self.state.solver.symbolic(to))
+        if trace := self.state.globals.get("trace_user_copy"):
+            trace(self.state, source, addr, size, "in")
         return 0
 
 
@@ -279,6 +283,8 @@ class CopyToUser(angr.SimProcedure):
 
         cont = self.state.memory.load(src, size, inspect=self.state.solver.symbolic(src))
         self.state.memory.store(addr, cont, inspect=False)
+        if trace := self.state.globals.get("trace_user_copy"):
+            trace(self.state, to, addr, size, "out")
 
         # logger.debug("copied content: %s", cont)
         # from IPython import embed; embed()
@@ -313,7 +319,7 @@ class ClearUser(angr.SimProcedure):
         size = self.state.solver.max_int(length)
         if size > MAX_MEMORY_SIZE:
             size = MAX_MEMORY_SIZE
-        zero = self.state.solver.BVV(0, 8)
+        zero = claripy.BVV(0, 8)
         for i in range(size):
             self.state.memory.store(addr + i, zero, inspect=False)
 
@@ -333,7 +339,7 @@ class GetRandomBytes(angr.SimProcedure):
         if self.state.solver.symbolic(nbytes):
             raise NotImplementedError()
         size = self.state.solver.eval(nbytes)
-        zero = self.state.solver.BVV(0, 8)
+        zero = claripy.BVV(0, 8)
         for i in range(size):
             self.state.memory.store(buf+i, zero, inspect=self.state.solver.symbolic(buf))
 

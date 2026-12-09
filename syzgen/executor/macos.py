@@ -1,4 +1,5 @@
 
+from angr import claripy
 import json
 import logging
 import os
@@ -176,7 +177,7 @@ class MacExecutor(
             state.memory.store(
                 # self.entry+self.target_base,
                 self.getTargetAddr(self.entry.address, self.entry.module),
-                state.solver.BVV(self.first_inst.bytes),
+                claripy.BVV(self.first_inst.bytes),
                 inspect=False,
             )
 

@@ -1,4 +1,5 @@
 
+from angr import claripy
 from functools import lru_cache
 import copy
 import logging
@@ -29,7 +30,7 @@ from syzgen.models import FuncModel
 from syzgen.models.android import AndroidModel
 from syzgen.models.linux import LinuxModel
 
-from syzgen.debugger.proxy import DebuggerConcreteTarget, Proxy, ProxyException
+from syzgen.debugger.proxy import Proxy, ProxyException
 from syzgen.kext.macho import LoadVMLinux
 from syzgen.parser.models import Address
 from syzgen.parser.syscalls import Syscall
@@ -95,6 +96,8 @@ class Executor(BaseExecutor):
         self.entry = entry
         self.proxy: Proxy = self.prepare_proxy(target, testcase, syscall, kwargs.pop("debug", False)) 
 
+        from syzgen.debugger.concrete import DebuggerConcreteTarget
+
         super().__init__(
             target,
             binary,
@@ -129,7 +132,7 @@ class Executor(BaseExecutor):
             setattr(state.regs, reg.name, 0)
             if (reg.concrete and reg.general_purpose) or reg.name == "gs":
                 try:
-                    reg_val = self.proj.concrete_target.read_register(reg.name)
+                    reg_val = self.concrete_target.read_register(reg.name)
                     setattr(state.regs, reg.name, reg_val)
                     logger.debug("sync %s: 0x%x", reg.name, reg_val)
                 except SimConcreteRegisterError as e:
@@ -162,7 +165,7 @@ class Executor(BaseExecutor):
         # terminate when this function is finished.
         logger.debug("reg rsp: %s", state.regs.sp)
         # print(state.mem[state.regs.sp].uint64_t.resolved)
-        state.memory.store(state.regs.sp, state.solver.BVV(
+        state.memory.store(state.regs.sp, claripy.BVV(
             ret_addr, 64), endness=state.arch.memory_endness, inspect=False)
 
     def prepare_proxy(self, target: Target, testcase: TestCase, syscall: Syscall, debug_vm: bool):
@@ -368,14 +371,33 @@ class LinuxStaticExecutor(
         self.entry: Address = entry
         self._loaded_project = LoadVMLinux(binary, self._func_model, libs=libs)
 
+    def _allocate_percpu(self, state: SimState) -> int:
+        kernel = self.proj.loader.main_object
+        start = kernel.get_symbol("__per_cpu_start")
+        end = kernel.get_symbol("__per_cpu_end")
+        if start is None or end is None or end.rebased_addr <= start.rebased_addr:
+            return self.global_alloctor.alloc(length=0x20000)
+
+        base = start.rebased_addr
+        limit = end.rebased_addr
+        buffer = self.global_alloctor.alloc(length=limit - base)
+        for name in ("__stack_chk_guard", "__ref_stack_chk_guard"):
+            guard = kernel.get_symbol(name)
+            if guard is not None and base <= guard.rebased_addr <= limit - state.arch.bytes:
+                slot = buffer + (guard.rebased_addr - base)
+                # A deterministic word models one CPU's guard throughout the call.
+                state.memory.store(slot, 0x1122334455667700, size=state.arch.bytes,
+                                   endness=state.arch.memory_endness, inspect=False)
+                break
+
+        # GS-relative accesses add the relocated per-CPU symbol address.
+        return (buffer - base) % (1 << state.arch.bits)
+
     def getInitState(self) -> SimState:
         state = super().getInitState()
 
         if isinstance(state.arch, ArchAMD64):
-            # setup gs
-            # current
-            # mov    %gs:0x16d00,%rax
-            gs_addr = self.global_alloctor.alloc(length=0x20000)
+            gs_addr = self._allocate_percpu(state)
             gs_sym = state.solver.BVS(
                 'gs',
                 64,

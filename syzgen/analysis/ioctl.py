@@ -3,7 +3,7 @@ import logging
 from typing import Dict
 
 from angr.sim_state import SimState
-from claripy.ast.base import Base
+from angr.claripy.ast import Base
 
 from syzgen.analysis.interface import InterfaceDiscovery, InterfaceRecovery
 from syzgen.analysis.plugins.constraints import add_one_constraint

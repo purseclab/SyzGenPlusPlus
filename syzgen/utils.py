@@ -12,14 +12,8 @@ import tempfile
 import angr
 from typing import Dict, Iterable, List, Set, Tuple, Union
 
-try:
-    from angr.claripy import Extract, Reverse
-    from angr.claripy.ast import Base
-except ModuleNotFoundError as exc:
-    if exc.name != "angr.claripy":
-        raise
-    from claripy.ast.base import Base
-    from claripy.ast.bv import Extract, Reverse
+from angr.claripy import Extract, Reverse
+from angr.claripy.ast import Base
 from collections import defaultdict
 
 logger = logging.getLogger(__name__)

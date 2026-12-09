@@ -8,11 +8,7 @@ from archinfo import RegisterName
 
 
 def linux_default_cc(arch):
-    if hasattr(calling_conventions, "default_cc"):
-        cc = calling_conventions.default_cc(arch.name, platform="Linux")
-    else:
-        # angr 9.2.7 on macOS uses a flat architecture-to-class mapping.
-        cc = calling_conventions.DefaultCC.get(arch.name)
+    cc = calling_conventions.default_cc(arch.name, platform="Linux")
     if cc is None:
         raise ValueError(f"Unsupported Linux calling convention for {arch.name}")
     return cc(arch)

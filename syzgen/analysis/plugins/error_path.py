@@ -17,10 +17,7 @@ from angr.knowledge_plugins.key_definitions.constants import OP_AFTER, OP_BEFORE
 from angr.knowledge_plugins.key_definitions.definition import Definition
 from angr.knowledge_plugins.key_definitions.live_definitions import LiveDefinitions
 from angr.knowledge_plugins.key_definitions.tag import ReturnValueTag
-try:
-    from angr.code_location import ExternalCodeLocation
-except ImportError:  # angr 9.2.7 on macOS
-    from angr.analyses.reaching_definitions.external_codeloc import ExternalCodeLocation
+from angr.code_location import ExternalCodeLocation
 from angr.analyses.reaching_definitions.function_handler import FunctionHandler
 from angr.analyses.reaching_definitions.reaching_definitions import ReachingDefinitionsAnalysis
 from angr.knowledge_plugins.functions.function import Function

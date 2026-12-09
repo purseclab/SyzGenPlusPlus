@@ -1,0 +1,6 @@
+resource hook_fd[fd]
+
+openat$hook_syzgen(fd const[AT_FDCWD], file ptr[in, string["/sys/kernel/debug/hook"]], flags flags[open_flags], mode const[0]) hook_fd
+close$hook(fd hook_fd) 
+mmap$hook(addr vma, len len[addr], prot flags[mmap_prot], flags flags[mmap_flags], fd hook_fd, offset const[0]) 
+ioctl$hook_Group636f_0(fd hook_fd, cmd const[25455], arg ptr[in, int32]) 

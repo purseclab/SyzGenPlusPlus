@@ -1,4 +1,5 @@
 
+from angr import claripy
 import logging
 import angr
 
@@ -7,8 +8,8 @@ from bisect import bisect
 from datetime import datetime
 from typing import Tuple, Union
 
-from claripy.ast.bv import Extract
-from claripy.ast.base import Base
+from angr.claripy import Extract
+from angr.claripy.ast import Base
 
 from syzgen.config import Options
 
@@ -150,7 +151,7 @@ class BaseAllocator:
         # bisect.insort(alloc, ptr)
         # state.globals["alloc"] = alloc
         # intialize all allocated memory to avoid symbolization
-        state.memory.store(ptr, state.solver.BVV(0, size*8), inspect=False)
+        state.memory.store(ptr, claripy.BVV(0, size*8), inspect=False)
         return ptr
 
 
@@ -197,7 +198,7 @@ class Snprintf(angr.SimProcedure):
     def run(self, dst, length, fmt):
         # In the driver we tested, snprintf does not matter
         self.state.memory.store(
-            dst, self.state.solver.BVV(0, 8), inspect=False)
+            dst, claripy.BVV(0, 8), inspect=False)
         return 0
 
 

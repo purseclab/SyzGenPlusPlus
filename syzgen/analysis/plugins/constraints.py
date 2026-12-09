@@ -4,8 +4,6 @@ from enum import Enum
 from typing import Any, Callable
 from angr import BP_BEFORE
 from angr.sim_state import SimState
-from claripy.ast.bool import true as BoolTrue
-from claripy.ast.bool import false as BoolFalse
 
 from syzgen.executor import PluginMixin, PriorityList
 
@@ -50,7 +48,7 @@ class ConstraintManagementPlugin(PluginMixin):
         state.solver.add(constraint)
 
     def _onConstraint(self, state, constraints, reason):
-        if constraints[0] is BoolTrue or constraints[0] is BoolFalse:
+        if constraints[0].op == "BoolV":
             return
 
         logger.debug("onConstraint %s %s", state.regs.ip,

@@ -4,7 +4,7 @@ from typing import Optional
 import typing
 
 from angr import SimProcedure
-from angr.calling_conventions import DefaultCC
+from syzgen.calling_convention import linux_default_cc
 from angr.sim_state import SimState
 from angr.sim_type import SimTypePointer, SimTypeFunction, SimTypeBottom
 from syzgen.analysis.plugins.call import CallManagementPlugin
@@ -35,7 +35,7 @@ class SkipFunctionPlugin(
         self._skip_all_functions = skip_all_functions
         self._function_skip = set()
         arch = self.get_default_project().arch
-        self._cc = DefaultCC[arch.name](arch)
+        self._cc = linux_default_cc(arch)
 
         proj = self.get_default_project()
         self._return_unconstrained_addr = proj.loader.extern_object.make_extern("return_unconstrained")

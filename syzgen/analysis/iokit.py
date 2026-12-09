@@ -1,4 +1,5 @@
 
+from angr import claripy
 import logging
 import os
 import time
@@ -6,7 +7,7 @@ import angr
 
 from angr.sim_manager import SimulationManager
 from angr.sim_state import SimState
-from claripy.ast.base import Base
+from angr.claripy.ast import Base
 
 from typing import Dict, List, Optional, Tuple, Union
 from syzgen.analysis.plugins.fork_profile import ForkProfilePlugin
@@ -388,11 +389,11 @@ class GetTargetAndMethodExecutor(
         vtables = read_vtables(
             self.proj, self.metaClazz[self.client.metaClass])
         vtable_addr = brkAlloc(state, len(vtables))
-        state.memory.store(vtable_addr, state.solver.BVV(vtables, len(vtables)*8))
-        state.memory.store(self.client_addr, state.solver.BVV(vtable_addr, 64), endness=state.arch.memory_endness)
+        state.memory.store(vtable_addr, claripy.BVV(vtables, len(vtables)*8))
+        state.memory.store(self.client_addr, claripy.BVV(vtable_addr, 64), endness=state.arch.memory_endness)
 
         self.target_addr = brkAlloc(state, 8)
-        state.memory.store(self.target_addr, state.solver.BVV(0, 64), inspect=False)
+        state.memory.store(self.target_addr, claripy.BVV(0, 64), inspect=False)
 
         index = state.solver.BVS("selector", 32, key=("getTargetAndMethodForIndex", "selector"))
         self.table = DispatchTable(index)
@@ -532,7 +533,7 @@ class IOKitExecutor(
     def notErrorCode(self, state: SimState, ret: Base) -> None:
         val = val & 0xffffffff
         constraints = [val < 0xe00002bc, val > 0xe00002f0]
-        add_one_constraint(self, state, state.solver.Or(*constraints))
+        add_one_constraint(self, state, claripy.Or(*constraints))
 
     def setDeadEnd(self, state):
         """Set deadend so that symbolic execution can exit early to avoid
@@ -604,7 +605,7 @@ class IOKitExecutor(
             logger.debug("return addr: %s", state.mem[state.regs.sp].uint64_t.resolved)
             state.memory.store(
                 state.regs.sp,
-                state.solver.BVV(ret_addr, 64),
+                claripy.BVV(ret_addr, 64),
                 endness=state.arch.memory_endness,
                 inspect=False,
             )

@@ -4,8 +4,8 @@ import logging
 from typing import Dict, List, Optional, Tuple
 
 from angr.sim_state import SimState
-from claripy.ast.base import Base
-from claripy.ast.bv import Extract
+from angr.claripy.ast import Base
+from angr.claripy import Extract
 from syzgen.analysis.plugins.constraints import ConstraintReason, add_one_constraint
 from syzgen.executor import PluginMixin
 from syzgen.models import MAX_MEMORY_SIZE
@@ -76,9 +76,10 @@ class RecordInputSymAllocation(PluginMixin):
             )
 
             # move boundaries
-            for boundaries in [state.globals["read_boundary"], state.globals["write_boundary"]]:
+            for key in ("read_boundary", "write_boundary"):
+                boundaries = state.globals[key]
                 if orig_sym.args[0] in boundaries:
-                    boundaries[sym.args[0]] = max(0, boundaries[orig_sym.args[0]] - diff*8)
+                    state.globals[key] = {**boundaries, sym.args[0]: max(0, boundaries[orig_sym.args[0]] - diff*8)}
         else:
             # re-register this
             sym = state.solver.BVS(f'inp_{orig_addr:x}', MAX_MEMORY_SIZE*8)
@@ -88,9 +89,10 @@ class RecordInputSymAllocation(PluginMixin):
             addr = orig_addr
 
             # move boundaries
-            for boundaries in [state.globals["read_boundary"], state.globals["write_boundary"]]:
+            for key in ("read_boundary", "write_boundary"):
+                boundaries = state.globals[key]
                 if orig_sym.args[0] in boundaries:
-                    boundaries[sym.args[0]] = boundaries[orig_sym.args[0]]
+                    state.globals[key] = {**boundaries, sym.args[0]: boundaries[orig_sym.args[0]]}
 
         del self._alloc_input[index]
         del self._alloc_sym_input[orig_addr]
@@ -151,14 +153,11 @@ class RecordInputSymAllocation(PluginMixin):
             self._track_boundary(state, sym, offset, PtrDir.DirOut)
 
     def _track_boundary(self, state: SimState, sym: Base, offset: int, direction: PtrDir) -> None:
-        boundaries = (
-            state.globals["read_boundary"]
-            if direction == PtrDir.DirIn
-            else state.globals["write_boundary"]
-        )
+        key = "read_boundary" if direction == PtrDir.DirIn else "write_boundary"
+        boundaries = state.globals[key]
         name = sym.args[0]
         if name not in boundaries or offset < boundaries[name]:
-            boundaries[name] = offset
+            state.globals[key] = {**boundaries, name: offset}
 
     def track_input_boundary(self, state: SimState, addr, size, direction=PtrDir.DirIn) -> None:
         """Data transferred from userspace to kernel must go through certain

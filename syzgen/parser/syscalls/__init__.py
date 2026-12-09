@@ -9,7 +9,7 @@ import tempfile
 
 from typing import Dict, Generator, List, Optional, Set, Tuple, TypeVar
 import typing
-from claripy.ast.base import Base
+from angr.claripy.ast import Base
 from syzgen.parser.types import ConstType, Constant, Context, PtrDir, PtrType, ResourceType, StructType, SyscallNamespace, SyscallTypeRefineCallback, SyscallVisitCallback, Type, int2bytes
 
 SyscallType = TypeVar("SyscallType", bound="Syscall")

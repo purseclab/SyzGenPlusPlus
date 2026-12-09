@@ -9,8 +9,8 @@ import re
 from typing import List, Tuple
 from archinfo import Endness
 
-from claripy.ast.base import Base
-from claripy.ast.bv import Reverse, Extract
+from angr.claripy.ast import Base
+from angr.claripy import Reverse, Extract
 from syzgen.executor import KEY_TYPE_ANNOTATION, KEY_VARIABLES
 from syzgen.parser.types import PtrDir, int2bytes
 
@@ -338,9 +338,9 @@ class SymType(object):
             logger.debug("sym_LE: %s", sym_LE)
             if size in {4, 8} and field["type"] == "buffer":  # it could be a pointer
                 # TODO: use type annotation instead of evalution
-                concrete = state.solver.eval(sym_LE)
-                logger.debug("evaluate %s, %s", sym, concrete)
-                ptr_sym = self.get_symbolic_variable(state, "inp", concrete)
+                candidates = state.solver.eval_upto(sym_LE, 2)
+                ptr_sym = (self.get_symbolic_variable(state, "inp", candidates[0])
+                           if len(candidates) == 1 else None)
                 # print(concrete, ptr_sym)
                 if ptr_sym is not None:
                     field["type"] = "ptr"

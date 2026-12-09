@@ -1,10 +1,11 @@
 
+from angr import claripy
 import logging
 import re
 
 from typing import Dict, List, Optional, Tuple, Union
-from claripy.ast.bv import Reverse, BV, ZeroExt, SignExt
-from claripy.ast.base import Base
+from angr.claripy import Reverse, BV
+from angr.claripy.ast import Base
 from syzgen.config import Options
 
 from syzgen.utils import catch_error, contain_inputs, extractVariables
@@ -34,11 +35,6 @@ class AccessNode:
         "__le__": "__gt__",
         "__gt__": "__le__",
     }
-    OPS = {
-        "ZeroExt": ZeroExt,
-        "SignExt": SignExt,
-    }
-
     def __init__(self, op, args):
         self.op = op
         self.args: List[Union["AccessNode", int, str]] = args
@@ -162,13 +158,13 @@ class AccessNode:
     def to_claripy(self, state) -> Union[int, Base]:
         if self.op == "BVV":
             if len(self.args) == 2 and self.args[1]:
-                return state.solver.BVV(self.args[0], self.args[1])
+                return claripy.BVV(self.args[0], self.args[1])
             return self.args[0]
         if self.op == "BVS":
             return state.solver.BVS(self.args[0], size=self.args[1], key=tuple(self.args), eternal=True)
         if self.op == "read":
-            return state.solver.BVV(BASE_HEAP_LOCATION + 0x1000, 64)
-        func = getattr(BV, self.op) if self.op not in self.OPS else self.OPS[self.op]
+            return claripy.BVV(BASE_HEAP_LOCATION + 0x1000, 64)
+        func = getattr(BV if self.op.startswith("__") else claripy, self.op)
         if self.op in {"__add__", "__or__"}:
             ret = func(self.args[0].to_claripy(state), self.args[1].to_claripy(state))
             for each in self.args[2:]:

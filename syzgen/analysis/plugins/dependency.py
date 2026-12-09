@@ -1,9 +1,10 @@
 
+from angr import claripy
 import logging
 import typing
 from angr.sim_manager import SimulationManager
 from angr.sim_state import SimState
-from claripy.ast.base import Base
+from angr.claripy.ast import Base
 from typing import Callable, Dict, List, Optional, Set, Tuple
 from syzgen.analysis.access_path import AccessNode, access_tree_write2
 from syzgen.analysis.plugins.constraints import ConstraintManagementPlugin, ConstraintReason
@@ -114,7 +115,7 @@ class RecordAccessPathPlugin(
             _, rel = self.getBaseAddr(concrete_addr)
             if rel and concrete_addr not in state.locals[KEY_TRACE]:
                 state.locals[KEY_TRACE][concrete_addr] = (
-                    rel, state.solver.BVV(rel, 64))
+                    rel, claripy.BVV(rel, 64))
                 logger.debug("trace: %#x %#x", concrete_addr, rel)
 
         if state.solver.eval(size) == 8:

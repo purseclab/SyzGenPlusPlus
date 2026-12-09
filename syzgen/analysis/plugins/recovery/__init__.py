@@ -7,10 +7,10 @@ import os
 from typing import Callable, DefaultDict, Dict, List, Optional, Tuple, Union
 import typing
 from archinfo import Arch
-from angr.calling_conventions import DefaultCC
+from syzgen.calling_convention import linux_default_cc
 from angr.sim_manager import SimulationManager
 from angr.sim_state import SimState
-from claripy.ast.base import Base
+from angr.claripy.ast import Base
 from syzgen.analysis.plugins.syscall import SyscallPlugin
 
 from syzgen.analysis.reduce import HAClustering
@@ -189,6 +189,7 @@ class InputRecoveryPlugin(SyscallPlugin):
         for each in fields:
             # logger.debug("field: %s", each)
             state.locals[KEY_VARIABLES][each] += weight
+        return fields
 
     # def _extract_ptr(self, state: SimState, expr):
     #     fields = set()
@@ -224,7 +225,7 @@ class InputRecoveryPlugin(SyscallPlugin):
             # disable_actions=True,
             inspect=False,
         )
-        self._extract_variables(state, cont)
+        return self._extract_variables(state, cont)
 
     def _extract_variables_from_constraints(self, state, constraints):
         if self.input_filter and self.input_filter(state.addr):
@@ -394,7 +395,7 @@ class BaseAnnotation:
         targets: List[TargetOS]=[],
         args: List[ArgAnnotation] = []
     ) -> None:
-        self._cc = DefaultCC[arch.name](arch)
+        self._cc = linux_default_cc(arch)
         self.function = self.FUNCTION or function
         self.targets = self.TARGETS or targets
         self.args: List[ArgAnnotation] = self.ARGS or args

@@ -39,3 +39,7 @@ fuzz/
 results/
 
 linux/
+/hook.ko
+/libs/linux_hook/client/*.o
+/libs/linux_hook/client/client
+/libs/linux_hook/client/getfd

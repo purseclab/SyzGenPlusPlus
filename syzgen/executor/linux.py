@@ -1,5 +1,5 @@
 
-from angr.calling_conventions import DefaultCC
+from syzgen.calling_convention import linux_default_cc
 from angr.sim_state import SimState
 from typing import Dict
 from syzgen.analysis.plugins.concretization import PointerConcretizationPlugin
@@ -26,7 +26,7 @@ def setup_gs(state: SimState, executor: BaseExecutor) -> SimState:
 
 def setup_ioctl_dev_arguments(state: SimState, executor: BaseExecutor) -> SimState:
     assert isinstance(executor, SyscallPlugin)
-    cc = DefaultCC[state.arch.name](state.arch)
+    cc = linux_default_cc(state.arch)
     # setup arguments
     dev_addr, _ = executor.alloc_argument(state, "dev")
     state.registers.store(cc.ARG_REGS[0], dev_addr)
@@ -48,7 +48,7 @@ def setup_ioctl_dev_arguments(state: SimState, executor: BaseExecutor) -> SimSta
 
 def setup_ioctl_arguments(state: SimState, executor: BaseExecutor) -> SimState:
     assert isinstance(executor, SyscallPlugin)
-    cc = DefaultCC[state.arch.name](state.arch)
+    cc = linux_default_cc(state.arch)
     # setup arguments
     file_addr, _ = executor.alloc_argument(state, "file")
     state.registers.store(cc.ARG_REGS[0], file_addr)
@@ -67,7 +67,7 @@ def setup_ioctl_arguments(state: SimState, executor: BaseExecutor) -> SimState:
 
 def setup_ioctl_arguments_dynamic(state: SimState, executor: SyscallPlugin) -> SimState:
     assert isinstance(executor, SyscallPlugin)
-    cc = DefaultCC[state.arch.name](state.arch)
+    cc = linux_default_cc(state.arch)
     # assign a tag to the first argument
     # file_addr = state.regs.rdi
     file_addr = state.registers.load(cc.ARG_REGS[0], 8)
@@ -90,7 +90,7 @@ def setup_ioctl_arguments_dynamic(state: SimState, executor: SyscallPlugin) -> S
 def setup_write_arguments(state: SimState, executor: BaseExecutor) -> SimState:
     """ssize_t (*write) (struct file *, const char __user *, size_t, loff_t *);"""
     assert isinstance(executor, SyscallPlugin)
-    cc = DefaultCC[state.arch.name](state.arch)
+    cc = linux_default_cc(state.arch)
     file_addr, _ = executor.alloc_argument(state, "file")
     state.registers.store(cc.ARG_REGS[0], file_addr)
     # state.regs.rdi = file_addr
@@ -112,7 +112,7 @@ def setup_write_arguments(state: SimState, executor: BaseExecutor) -> SimState:
 def setup_write_arguments_dynamic(state: SimState, executor: BaseExecutor) -> SimState:
     assert isinstance(executor, SyscallPlugin)
     # assign a tag to the first argument
-    cc = DefaultCC[state.arch.name](state.arch)
+    cc = linux_default_cc(state.arch)
     file_addr = state.registers.load(cc.ARG_REGS[0], 8)
     file_sym = executor.assign_symbolic_tag(state, "file", file_addr, 8)
     state.registers.store(cc.ARG_REGS[0], file_sym)

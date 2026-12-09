@@ -1,11 +1,12 @@
 
+from angr import claripy
 import logging
 
 from typing import Callable, Optional, Tuple
 
 from angr.sim_state import SimState
-from claripy.ast.bv import Extract, Reverse
-from claripy.ast.base import Base
+from angr.claripy import Extract, Reverse
+from angr.claripy.ast import Base
 from angr.errors import SimUnsatError
 from syzgen.analysis.plugins.constraints import ConstraintReason, add_one_constraint
 from syzgen.analysis.plugins.dependency import RecordAccessPathPlugin
@@ -114,10 +115,8 @@ def concretize_pointer(state: SimState, addr, length, initialize: Optional[Point
     solutions = state.solver.eval_upto(addr, 2)
     sym = None
     if len(solutions) > 1:
-        if isinstance(addr, Base):
-            rep = addr.__repr__(inner=True)
-        else:  # SimActionObject
-            rep = addr.ast.__repr__(inner=True)
+        expr = addr if isinstance(addr, Base) else addr.ast
+        rep = expr.shallow_repr(max_depth=None, explicit_length=True)
         ptr = None
 
         # Find out if we have assigned a pointer before
@@ -136,7 +135,7 @@ def concretize_pointer(state: SimState, addr, length, initialize: Optional[Point
             state.locals["trace"][ptr] = (-1, addr)
 
         # make sure the pointer has a concrete solution
-        ptr_bv = state.solver.BVV(ptr, 64)
+        ptr_bv = claripy.BVV(ptr, 64)
         logger.debug("%s == %#x", addr.shallow_repr(max_depth=4), ptr)
         # register this pointer to make sure the assignment is consistent across all states
         state.solver.register_variable(ptr_bv, ('ptr', rep), eternal=True)

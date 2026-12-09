@@ -4,8 +4,8 @@ import logging
 from typing import Callable, Dict, Optional, Tuple
 from angr.sim_manager import SimulationManager
 from angr.sim_state import SimState
-from claripy.ast.base import Base
-from claripy.ast.bv import Reverse
+from angr.claripy.ast import Base
+from angr.claripy import Reverse
 from syzgen.parser.models import CommandExtractInterface
 from syzgen.analysis.plugins.relaxation import ConstraintRelaxationPlugin
 from syzgen.analysis.plugins.syscall import SyscallPlugin
@@ -33,12 +33,15 @@ class CommandIdentificationPlugin(
         self,
         functable_filter: Optional[Callable[[int], bool]] = None,
         command_keys: Optional[Tuple] = None,
+        collect_all_commands: bool = False,
         **kwargs
     ) -> None:
         super().__init__(**kwargs)
 
         logger.debug("init CommandIdentificationPlugin")
         self._function_table_filter = functable_filter
+        self.collect_all_commands = collect_all_commands
+        self.discovered_commands = set()
         self._command_keys = command_keys
         self._func_table: Optional[MethodTable] = None
         self._cmd_table: Optional[MethodTable] = None
@@ -149,6 +152,11 @@ class CommandIdentificationPlugin(
                 if m:
                     logger.debug("[1] %s", m)
                     table.addMethod(m)
+                    if self.collect_all_commands:
+                        _, selector = next(blank_state.solver.get_variables(*self._command_keys))
+                        values = blank_state.solver.eval_upto(selector, 3)
+                        if len(values) < 3:
+                            self.discovered_commands.update(values)
 
             i += 1
 
@@ -204,7 +212,7 @@ class CommandIdentificationPlugin(
         return super().pre_execute(state)
 
     def on_execute(self, simgr: SimulationManager) -> None:
-        if self._func_table and len(self._func_table) >= self.MINIMUM_FUNCTIONALITY:
+        if not self.collect_all_commands and self._func_table and len(self._func_table) >= self.MINIMUM_FUNCTIONALITY:
             return super().on_execute(simgr)
 
         if self._command_keys is not None:
@@ -213,6 +221,8 @@ class CommandIdentificationPlugin(
                     *self._command_keys), None)
                 # (('cmd', 32), <BV32 cmd_1_32>)
                 solutions = state.solver.eval_upto(cmd[1], 3)
+                if self.collect_all_commands and len(solutions) < 3:
+                    self.discovered_commands.update(solutions)
                 if len(solutions) == 1:
                     if solutions[0] not in self._cmd_table.methods:
                         logger.debug(
@@ -227,7 +237,7 @@ class CommandIdentificationPlugin(
                         # self.cmds[solutions[0]] = state.addr
                     # Allow it to continue to execute
                     # e.g., selector is not command identifier but there is an constraint on it.
-                    if len(self._cmd_table) >= self.MINIMUM_FUNCTIONALITY:
+                    if not self.collect_all_commands and len(self._cmd_table) >= self.MINIMUM_FUNCTIONALITY:
                         state.regs.ip = state.project.simos.return_deadend
                         self.unregister_memory_read(self._identify_dispatch_table)
                 elif len(solutions) == 2:

@@ -1,10 +1,11 @@
 
+from angr import claripy
 import logging
 
 from typing import Optional, Set, Tuple, Union
 from angr.sim_state import SimState
-from claripy.ast.base import Base
-from claripy.ast.bv import Reverse, Extract
+from angr.claripy.ast import Base
+from angr.claripy import Reverse, Extract
 from syzgen.analysis.plugins.constraints import ConstraintReason, add_one_constraint
 from syzgen.analysis.plugins.record_alloc import RecordInputSymAllocation
 from syzgen.executor import ExecutionMode
@@ -51,7 +52,7 @@ class SyscallPlugin(
 
     def gen_constraint_flag(self, state: SimState, typ: FlagType, sym: Base, val: Optional[int] = None):
         constraints = [sym == v for v in typ.values]
-        return [state.solver.Or(*constraints)]
+        return [claripy.Or(*constraints)]
 
     def gen_constraint_const(self, state: SimState, typ: ConstType, sym: Base, val: Optional[int] = None):
         return [sym == typ.getData()]

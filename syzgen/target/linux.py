@@ -48,16 +48,16 @@ class LinuxTarget(Target):
     def setup(self, **kwargs):
         super().setup(**kwargs)
 
-        # hook.ko must be compiled with the target kernel
-        cwd = os.path.join(os.getcwd(), "hooks", "linux")
-        subprocess.run(
-            ["make"],
-            cwd=cwd,
-            env={**os.environ, "KERNEL": self.inst.kernel_dir, "PWD": cwd},
-            check=True,
+        module_path = os.path.join(
+            self.inst.kernel_dir, "drivers", "syzgen_hook", "hook.ko"
         )
-        self.copy_file("hooks/linux/client/getfd")
-        module = self.copy_file(os.path.join("hooks", "linux", "hook.ko"))
+        if not os.path.isfile(module_path):
+            raise FileNotFoundError(
+                f"{module_path} is missing. Run ./hooks/setup.sh on the target "
+                "kernel tree, enable CONFIG_SYZGEN_HOOK=m, and build its modules."
+            )
+        self.copy_file("libs/linux_hook/client/getfd")
+        module = self.copy_file(module_path)
         self.inst.run_cmd(["insmod", module])
 
     def genProjectConfig(self, project_name: str, config: str = "config", **kwargs) -> Dict[str, Any]:
@@ -367,7 +367,7 @@ class LinuxTarget(Target):
         subprocess.run(cmds, check=True)
         # 3. Convert the testcase to C code and compile it
         executable = UnusedTempFileName("_poc")
-        self.compile_poc(instrumented, executable, ["-Ihooks/linux/lib"])
+        self.compile_poc(instrumented, executable, ["-Ilibs/linux_hook/lib"])
 
         # 4. Refine the layout for output
         poc = self.copy_file(executable)

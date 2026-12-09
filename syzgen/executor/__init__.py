@@ -279,6 +279,7 @@ class BaseExecutor(PluginMixin):
         **kwargs
     ):
         # basics
+        self.concrete_target = concrete_target
         self.filename = binary
         self._func_model = model
         self.target: Target = target

@@ -1,4 +1,5 @@
 
+from angr import claripy
 import logging
 import time
 from typing import Dict, Set
@@ -158,7 +159,7 @@ class InstructionHandler(PluginMixin):
             # unknown bugs from angr??
             # from angr.engines.vex.heavy.dirty.amd64g_dirtyhelper_RDTSC
             logger.debug("handle_dirty_call %s at %#x", func_name, state.addr)
-            retval = state.solver.BVV(int(time.process_time() * 1000000) + 12345678, 64)
+            retval = claripy.BVV(int(time.process_time() * 1000000) + 12345678, 64)
             state.inspect.dirty_result = retval
 
     def pre_execute(self, state: SimState) -> None:

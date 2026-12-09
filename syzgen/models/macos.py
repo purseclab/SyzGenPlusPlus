@@ -1,10 +1,11 @@
 
+from angr import claripy
 import logging
 import angr
 import time
 import random
 
-from claripy.ast.bv import Extract
+from angr.claripy import Extract
 
 from syzgen.config import Options
 from syzgen.debugger.lldbproxy import LLDBDebugger
@@ -152,7 +153,7 @@ class MemReadBytes(angr.SimProcedure):
 
         if remain > 0:  # Padding with zero
             self.state.memory.store(
-                dst+(sym_cont.length//8), self.state.solver.BVV(0, remain*8))
+                dst+(sym_cont.length//8), claripy.BVV(0, remain*8))
 
         # TODO: concrete or symbolic?
         return size
@@ -372,7 +373,7 @@ class IOBufferAppendBytes(angr.SimProcedure):
         # FIXME: when calling getLength, it returns this concrete length (ie., concretization)
         self.state.memory.store(
             this+_lengthOffset,
-            self.state.solver.BVV(size, 64),
+            claripy.BVV(size, 64),
             endness=self.state.arch.memory_endness,
         )  # _length
         return 1
@@ -400,7 +401,7 @@ class bzero(angr.SimProcedure):
         ptr = self.state.solver.min(dst)
         for i in range(size):
             self.state.memory.store(
-                ptr+i, self.state.solver.BVV(0, 8), inspect=False)
+                ptr+i, claripy.BVV(0, 8), inspect=False)
 
 
 class MemmoveChk(angr.SimProcedure):
@@ -586,9 +587,9 @@ class ClockGetTime(angr.SimProcedure):
         sec = int(t)
         usec = int((t-sec)*1000000)
         self.state.memory.store(
-            secp, self.state.solver.BVV(sec, 32), inspect=False)
+            secp, claripy.BVV(sec, 32), inspect=False)
         self.state.memory.store(
-            usecp, self.state.solver.BVV(usec, 32), inspect=False)
+            usecp, claripy.BVV(usec, 32), inspect=False)
 
 
 def IORecursiveLockLock(state):
@@ -598,11 +599,11 @@ def IORecursiveLockLock(state):
     # thread = state.memory.load(lock+0x18, 8, endness=state.arch.memory_endness, inspect=False)
     # curThread = state.memory.load(state.regs.gs+0x8, 8, endness=state.arch.memory_endness, inspect=False)
     # print("thread:", thread, curThread)
-    # state.memory.store(lock+0x18, state.solver.BVV(0, 64), inspect=False)
+    # state.memory.store(lock+0x18, claripy.BVV(0, 64), inspect=False)
     # lock->count = 0
     # count = state.memory.load(lock+0x20, 4, endness=state.arch.memory_endness, inspect=False)
     # print("count:", count)
-    # state.memory.store(lock+0x20, state.solver.BVV(0, 32), inspect=False)
+    # state.memory.store(lock+0x20, claripy.BVV(0, 32), inspect=False)
 
 
 class copyClientEntitlement(angr.SimProcedure):
@@ -625,7 +626,7 @@ class ReadRandom(angr.SimProcedure):
         ptr = self.state.solver.eval(buf)
         for i in range(size):
             b = random.randrange(256)
-            self.state.memory.store(ptr+i, self.state.solver.BVV(b, 8))
+            self.state.memory.store(ptr+i, claripy.BVV(b, 8))
         return count
 
 
@@ -647,7 +648,7 @@ class OSSymbolPoolFindSymbol(angr.SimProcedure):
         self.successors.add_successor(
             self.state,
             self.state.addr,
-            self.state.solver.true,
+            claripy.BoolV(True),
             "Ijk_NoHook",
         )
 
@@ -765,7 +766,7 @@ def SafeMetaCast(state):  # self, base, meta):
 class ProcName(angr.SimProcedure):
     def run(self, pid, buf, size):
         # TODO
-        self.state.memory.store(buf+1, self.state.solver.BVV(0, 8))
+        self.state.memory.store(buf+1, claripy.BVV(0, 8))
         return
 
 
